@@ -56,6 +56,11 @@
 
   var recruiter = window.location.hash === '#recruiter';
 
+  // GA4 parameters sent with the page view and every event.
+  var gaParams = { page_type: page };
+  if (ref) gaParams.visit_ref = ref;
+  if (recruiter) gaParams.entry = 'recruiter';
+
   // Clarity
   var send = function (args, label) {
     if (debug) { console.info('[clarity ' + label + ']', args.slice(1).join(' ')); return; }
@@ -73,7 +78,7 @@
 
   window.brTrack = function (name) {
     send(['event', name], 'event');
-    gtag('event', name);
+    gtag('event', name, gaParams);
     if (CONVERSIONS.indexOf(name) !== -1) {
       tag('converted', name);
       send(['upgrade', name], 'upgrade');
@@ -96,13 +101,9 @@
     document.head.appendChild(g);
   }
 
-  // Parameters sent with every GA4 event (page_view included), then the page view itself.
-  var gaParams = { page_type: page };
-  if (ref) gaParams.visit_ref = ref;
-  if (recruiter) gaParams.entry = 'recruiter';
+  // Page view, carrying the GA4 parameters set above.
   gtag('js', new Date());
-  gtag('set', gaParams);
-  gtag('config', GA_ID);
+  gtag('config', GA_ID, gaParams);
 
   tag('page', page);
   if (ref) tag('ref', ref);
