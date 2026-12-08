@@ -78,7 +78,7 @@
 </noscript>
 
 <script src="./support.js"></script>
-<script src="./assets/js/clarity.js?v=2"></script>
+<script src="./assets/js/analytics.js?v=3"></script>
 </head>
 <body>
 <x-dc>
@@ -488,7 +488,7 @@ class Component extends DCLogic {
     this.setState({ filter });
   }
 
-  // Clarity custom event (see assets/js/clarity.js; no-op when tracking is off).
+  // Analytics event for Clarity and GA4 (see assets/js/analytics.js; no-op when tracking is off).
   _track(name) {
     if (typeof window.brTrack === 'function') window.brTrack(name);
   }

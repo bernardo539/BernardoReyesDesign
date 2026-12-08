@@ -37,7 +37,7 @@ This portfolio runs on the same design to code approach I use in product work:
 │   │   ├── tokens.css          ← mode and semantic tokens, .br-text-* styles
 │   │   └── components.css      ← .br-btn, .br-chip, .br-card, .br-input and other components
 │   ├── js/
-│   │   └── clarity.js          ← Microsoft Clarity loader and custom events (all pages)
+│   │   └── analytics.js        ← Clarity + GA4 loader and custom events (all pages)
 │   ├── docs/                   ← CV PDFs (Resume button on the homepage)
 │   └── images/
 │       ├── covers/             ← project card covers and the Open Graph image
@@ -80,7 +80,7 @@ The custom domain is set in `CNAME`. Every page must stay at root level: the DC 
 Pattern: `[ProjectName]-Case-Study.html` (PascalCase name, hyphens, no spaces), at root level.
 
 ### 2. Copy the shell
-`Fitune-Case-Study.html` is the canonical template. Copy it and replace the content in `renderVals()` (metrics, section data, outcomes), the section text, and the title, description, Open Graph and canonical tags in `<head>`. Keep the `tokens.css`, `components.css` and `clarity.js` links as they are on the other pages.
+`Fitune-Case-Study.html` is the canonical template. Copy it and replace the content in `renderVals()` (metrics, section data, outcomes), the section text, and the title, description, Open Graph and canonical tags in `<head>`. Keep the `tokens.css`, `components.css` and `analytics.js` links as they are on the other pages.
 
 ### 3. Structure (sections 01 to 08)
 
