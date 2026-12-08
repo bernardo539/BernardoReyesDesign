@@ -36,7 +36,7 @@ Built with Design Composer (DC) — `.html` files containing an `<x-dc>` compone
 │   └── br-design-tokens.md     ← br. token spec (primitives, modes, rationale)
 ├── assets/
 │   ├── js/
-│   │   └── clarity.js          ← Microsoft Clarity loader + custom events (all pages)
+│   │   └── analytics.js        ← Clarity + GA4 loader and custom events (all pages)
 │   ├── css/
 │   │   ├── tokens.css          ← Mode + Semantic tokens, .br-text-* styles
 │   │   └── components.css      ← .br-btn, .br-chip, .br-card, .br-row, .br-input, .br-nav-item
@@ -58,27 +58,36 @@ Built with Design Composer (DC) — `.html` files containing an `<x-dc>` compone
 
 ---
 
-## Analytics — Microsoft Clarity
+## Analytics — Microsoft Clarity + Google Analytics 4
 
-Every page loads `./assets/js/clarity.js` in `<head>` (never paste the raw Clarity snippet).
+Every page loads `./assets/js/analytics.js` in `<head>` (never paste the raw Clarity or gtag snippet).
+It loads Clarity (`xbuj2ux4g9`) and GA4 (`G-Z649ZHHMF9`, property "Berna's" in the
+"Berna's portfolio" account) with the same rules, and every event goes to both.
 
 - **Not loaded** on localhost / local previews.
 - **Owner opt-out:** open any page once with `?notrack` and that browser is never tracked again
   (`?track` re-enables). Use it on the owner's devices and on Claude's browser.
 - **Who:** share links with `?ref=<company>` (e.g. `/?ref=acme#recruiter`). The value is stored for
-  the session and sent as the Clarity tag `ref`, so all pages of that visit can be filtered by it.
-  Arriving on `#recruiter` sets the tag `entry=recruiter` and the event `recruiter_view`.
-- **What:** `window.brTrack('event_name')` sends a Clarity custom event. On the home it's called via
-  the component's `_track()`; current events: `filter_<id>`, `case_open_<id>`, `resume_download`,
-  `email_copied`, `linkedin_click`, `calendly_click_card`, `calendly_click_header`, `theme_<mode>`.
-- **Automatic (clarity.js, all pages):** tag `page=<home|fitune|guros|axcess>`, `engaged_30s` (30s
-  with the tab visible), `email_click` (any `mailto:` link), and any element with
-  `data-track="event_name"`. On case studies also `case_read_50`, `case_read_90`, `case_back_home`.
+  the session and sent as the Clarity tag `ref` and the GA4 parameter `visit_ref`, so all pages of
+  that visit can be filtered by it. Arriving on `#recruiter` sets the Clarity tag `entry=recruiter`,
+  the GA4 parameter `entry=recruiter` and the event `recruiter_view`.
+- **What:** `window.brTrack('event_name')` sends a Clarity custom event and a GA4 event. On the home
+  it's called via the component's `_track()`; current events: `filter_<id>`, `case_open_<id>`,
+  `resume_download`, `email_copied`, `linkedin_click`, `calendly_click_card`,
+  `calendly_click_header`, `theme_<mode>`.
+- **Automatic (analytics.js, all pages):** page `<home|fitune|guros|axcess>` (Clarity tag `page`,
+  GA4 parameter `page_type` on every event), `engaged_30s` (30s with the tab visible),
+  `email_click` (any `mailto:` link), and any element with `data-track="event_name"`. On case
+  studies also `case_read_50`, `case_read_90`, `case_back_home`. GA4 enhanced measurement adds
+  its own `page_view`, `scroll`, `click` (outbound) and `file_download`.
   To track a new control, add `data-track` instead of writing JS.
-- **Conversions** (resume, email, LinkedIn, Calendly) also set the tag `converted=<event>` and call
-  Clarity `upgrade`, so those sessions are always recorded even when traffic is sampled.
-  `#recruiter` arrivals are upgraded too.
-- **Debug:** on localhost add `?trackdebug` to log tags and events to the console instead of sending.
+- **Conversions** (resume, email, LinkedIn, Calendly) also set the Clarity tag `converted=<event>`
+  and call Clarity `upgrade`, so those sessions are always recorded even when traffic is sampled.
+  `#recruiter` arrivals are upgraded too. In GA4, mark these events as key events in the admin.
+- **GA4 admin:** register `page_type`, `visit_ref` and `entry` as event-scoped custom dimensions;
+  a parameter only shows in reports once it is registered there.
+- **Debug:** on localhost add `?trackdebug` to log tags and events (`[clarity …]`, `[ga4] …`) to
+  the console instead of sending.
 
 ---
 
@@ -541,7 +550,7 @@ class Component extends DCLogic {
 </html>
 ```
 
-The live pages also include the Microsoft Clarity snippet in `<head>`; copy it from an existing page.
+The live pages also load `./assets/js/analytics.js` in `<head>`; copy that line from an existing page.
 
 ---
 

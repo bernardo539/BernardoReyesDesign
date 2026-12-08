@@ -1,16 +1,20 @@
-/* Microsoft Clarity loader for bernardoreyesdesign.com
+/* Analytics loader for bernardoreyesdesign.com: Microsoft Clarity + Google Analytics 4.
    - Not loaded on localhost / local previews.
    - Owner opt-out: open any page once with ?notrack and that browser is never tracked again
      (?track turns it back on). Use it on your own devices and on Claude's browser.
    - ?ref=<name> tags the whole visit (kept for the session across pages), e.g. ?ref=acme#recruiter
-   - window.brTrack('event_name') sends a Clarity custom event. With ?trackdebug on localhost
-     it logs to the console instead, so events can be checked without sending data.
-   - Every page is tagged page=<home|fitune|guros|axcess>. Contact actions also set the tag
-     converted=<event> and upgrade the session so Clarity always keeps its recording.
+   - window.brTrack('event_name') sends the event to both Clarity and GA4. With ?trackdebug on
+     localhost it logs to the console instead, so events can be checked without sending data.
+   - Every page is tagged page=<home|fitune|guros|axcess> (GA4 parameter page_type). Contact
+     actions also set the Clarity tag converted=<event> and upgrade the session so Clarity always
+     keeps its recording; in GA4 mark those events as key events.
    - Automatic on every page: engaged_30s (30s with the tab visible), email_click (mailto links),
      [data-track="name"] clicks. On case studies: case_read_50 / case_read_90 (scroll depth)
      and case_back_home. */
 (function () {
+  var CLARITY_ID = 'xbuj2ux4g9';
+  var GA_ID = 'G-Z649ZHHMF9';
+
   var params;
   try { params = new URLSearchParams(window.location.search); } catch (e) { params = null; }
   var has = function (k) { return !!(params && params.has(k)); };
@@ -37,6 +41,22 @@
   var CONVERSIONS = ['resume_download', 'email_copied', 'email_click', 'linkedin_click',
     'calendly_click_card', 'calendly_click_header'];
 
+  // Which page, so sessions, heatmaps and reports can be split by case study.
+  var page = (window.location.pathname.match(/([A-Za-z]+)-Case-Study/) || [])[1];
+  page = page ? page.toLowerCase() : 'home';
+  var isCase = page !== 'home';
+
+  // Who: a ref from a shared link, kept for the rest of the session.
+  var ref = null;
+  try {
+    ref = params && params.get('ref');
+    if (ref) sessionStorage.setItem('br-ref', ref.slice(0, 64));
+    ref = sessionStorage.getItem('br-ref');
+  } catch (e) {}
+
+  var recruiter = window.location.hash === '#recruiter';
+
+  // Clarity
   var send = function (args, label) {
     if (debug) { console.info('[clarity ' + label + ']', args.slice(1).join(' ')); return; }
     if (!enabled || typeof window.clarity !== 'function') return;
@@ -44,8 +64,16 @@
   };
   var tag = function (key, value) { send(['set', key, String(value)], 'tag'); };
 
+  // GA4
+  var gtag = function () {
+    if (debug) { console.info('[ga4]', Array.prototype.slice.call(arguments).map(function (a) { return typeof a === 'object' ? JSON.stringify(a) : String(a); }).join(' ')); return; }
+    if (!enabled) return;
+    window.dataLayer.push(arguments);
+  };
+
   window.brTrack = function (name) {
     send(['event', name], 'event');
+    gtag('event', name);
     if (CONVERSIONS.indexOf(name) !== -1) {
       tag('converted', name);
       send(['upgrade', name], 'upgrade');
@@ -59,29 +87,32 @@
       c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
       t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
       y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-    })(window, document, 'clarity', 'script', 'xbuj2ux4g9');
+    })(window, document, 'clarity', 'script', CLARITY_ID);
+
+    window.dataLayer = window.dataLayer || [];
+    var g = document.createElement('script');
+    g.async = true;
+    g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(g);
   }
 
-  // Who: a ref from a shared link, kept for the rest of the session.
-  try {
-    var ref = params && params.get('ref');
-    if (ref) sessionStorage.setItem('br-ref', ref.slice(0, 64));
-    ref = sessionStorage.getItem('br-ref');
-    if (ref) tag('ref', ref);
-  } catch (e) {}
+  // Parameters sent with every GA4 event (page_view included), then the page view itself.
+  var gaParams = { page_type: page };
+  if (ref) gaParams.visit_ref = ref;
+  if (recruiter) gaParams.entry = 'recruiter';
+  gtag('js', new Date());
+  gtag('set', gaParams);
+  gtag('config', GA_ID);
+
+  tag('page', page);
+  if (ref) tag('ref', ref);
 
   // How they arrived.
-  if (window.location.hash === '#recruiter') {
+  if (recruiter) {
     tag('entry', 'recruiter');
     window.brTrack('recruiter_view');
     send(['upgrade', 'recruiter_view'], 'upgrade');
   }
-
-  // Which page, so sessions and heatmaps can be split by case study.
-  var page = (window.location.pathname.match(/([A-Za-z]+)-Case-Study/) || [])[1];
-  page = page ? page.toLowerCase() : 'home';
-  tag('page', page);
-  var isCase = page !== 'home';
 
   // Real visitors vs. bounces: 30 seconds with the tab visible.
   var visibleMs = 0, since = document.hidden ? null : Date.now(), engaged = false;
